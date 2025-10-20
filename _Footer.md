@@ -3,7 +3,7 @@
 - [Proposition ChatGPT](Proposition-ChatGPT)
 - [Roadmap](Roadmap)
 - [Requirements](Requirements)
-- [Webserv subject v.23.1](webserv_subject-23-1)
+- [Webserv subject v.23.1 (Markdown)](webserv_subject-23-1)
 
 ## Meta:
 - [Git help](Git-help)
