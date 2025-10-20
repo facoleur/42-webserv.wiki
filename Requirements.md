@@ -4,14 +4,14 @@ A list of requirements from the subject and the details from the references (HTT
 **NOTA BENE**: this is from subject v.23.0 (old version; current is 23.1)
 
 ## Questions to clear
-### To clear
+### Still to clear
 - "Your HTTP response status codes must be accurate"<br>
 => implement 401 Unauthorized ? ("*The request requires user authentication.*")
 - Chunking<br>
 => What should we handle exactly ?
 - What are redirections and how to handle them ?
 
-## Cleared
+### Cleared
 - HTTP/1.1 or HTTP/1.0 ? Should we handle or reject (or ?) HTTP/0.9 and HTTP/2+ requests ?
 => how to handle different versions in requests ?
 => tfrily: you can say no to anything not 1.1
