@@ -12,6 +12,25 @@ A list of requirements from the subject and the details from the references (HTT
 
 
 ## Questions to clear
+### To clear
+- "Your HTTP response status codes must be accurate"<br>
+=> implement 401 Unauthorized ? ("*The request requires user authentication.*")
+- Chunking<br>
+=> What should we handle exactly ?
+- What are redirections and how to handle them ?
+
+## Cleared
+- HTTP/1.1 or HTTP/1.0 ? Should we handle or reject (or ?) HTTP/0.9 and HTTP/2+ requests ?
+=> how to handle different versions in requests ?
+=> tfrily: you can say no to anything not 1.1
+- Do we need to do anything to handle proxies ? => tfrily, kly: no
+- cache ? => tfrily, kly: no
+- Requests:
+	- conditional also (e.g. GET) ? => tfrily: no
+	- body on DELETE: reject request or ignore ? => tfrily: read the spec and you decide, justify your choice(s)
+- How to implement "non-blocking" ? Is it with poll() or something more general about how the program works ? => tfrily: [many things]
+- Redirections: what are they and whether to "implement 3xx status codes for redirection" ? => tfrily: yes + add header "location" in response. What they are: see config (something has moved ?)
+
 ### Status codes
 - "Your HTTP response status codes must be accurate"<br>
 => implement 3xx status codes for redirection ?
@@ -19,9 +38,6 @@ A list of requirements from the subject and the details from the references (HTT
 
 ### Chunking
 - What should we handle ?
-
-### Proxies
-- Do we need to do anything to handle proxies ?
 
 
 ## General
