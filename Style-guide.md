@@ -1,0 +1,24 @@
+# Webserv organisation and code style guide
+
+## Repo structure
+- src/
+- inc/
+
+## Clang-format
+```clang-format
+IndentWidth: 4
+ColumnLimit: 120
+UseTab: Never
+AlignConsecutiveDeclarations: true
+AlignConsecutiveAssignments: true
+PointerAlignment: Left
+DerivePointerAlignment: false
+AllowShortFunctionsOnASingleLine: false
+AlignTrailingComments: true
+IndentAccessModifiers: false
+```
+
+## Headers in files
+- `// HeaderName.hpp` or `// FileName.cpp` at the top
+
+## Pragma once instead of ifndef
