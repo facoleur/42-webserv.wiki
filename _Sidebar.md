@@ -1,4 +1,4 @@
-Civilizer Documentations
+Webserv Wiki
 ----------------
 
 ##### General:
@@ -12,6 +12,10 @@ Civilizer Documentations
 - [Git help](Git-help)
 - [Style guide](Style-guide)
 
+##### Tests:
+- [Tests](Tests)
+- [NGINX telnet test setup](NGINX-telnet-setup)
+
 ##### Config:
 - [NGINX default config](NGINX-default-config)
 
@@ -23,7 +27,3 @@ Civilizer Documentations
 - [Structure of an HTTP request](Structure-of-an-HTTP-request)
 - [Request parsing: discussion with Claude](Request-parsing-‐-discussion-with-Claude)
 - [Parsing approach example](Parsing-approach-example)
-
-##### Tests:
-- [Tests](Tests)
-- [NGINX telnet test setup](NGINX-telnet-setup)
