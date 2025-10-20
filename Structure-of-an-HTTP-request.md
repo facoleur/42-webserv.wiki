@@ -47,16 +47,34 @@ See Request.hpp and RequestParser.hpp
 
 How the main loop will handle this:
 ```cpp
-RequestParser req_parser;
-Request	*req = req_parser.parse(socketFd);
-if (req == NULL)
-	handle_parse_error(socketFd, 400);
-else if (req->validate() == INVALID_REQUEST)
-	handle_request_error(socketFd, req);
-else
-	handle_request(socketFd, req);
+   while (1)
+    {
+        std::map<int, RequestParser> request_parsers;
+        Request *req = new Request();
 
-delete req;
+        // ...
+
+        poll(pfds);
+        ssize_t ret = read(sockFd, buf, READ_BUF_SIZE);
+        if (read <= 0)
+            return handle_cases...
+        else
+        {
+            request_parsers[sockFd].feed(buf, req); // call the parser on the buffer to fill the
+   Request
+
+            switch (request_parsers[sockFd].getState()) { // check if a Request could be parsed
+   from the buffer,
+                                          // or if more bytes need to be read
+                case REQ_PARSE_PARTIAL:
+                    continue;
+                case REQ_PARSE_COMPLETE:
+                    handle_request(req);
+                case REQ_PARSE_ERROR:
+                    req_par.clear(req); // clear the parser and the Request
+                    return REQ_PARSE_ERR;
+        }
+    }
 ```
 
 n.b. (Claude):
