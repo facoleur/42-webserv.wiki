@@ -3,14 +3,6 @@ A list of requirements from the subject and the details from the references (HTT
 
 **NOTA BENE**: this is from subject v.23.0 (old version; current is 23.1)
 
-## Template
-##
-### Requirement
-> - ****<br>
-### Implementation
-### Responsibility ?
-
-
 ## Questions to clear
 ### To clear
 - "Your HTTP response status codes must be accurate"<br>
@@ -39,6 +31,12 @@ A list of requirements from the subject and the details from the references (HTT
 ### Chunking
 - What should we handle ?
 
+## Template
+##
+### Requirement
+> - ****<br>
+### Implementation
+### Responsibility ?
 
 ## General
 ### Requirements
