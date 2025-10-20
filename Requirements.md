@@ -1,6 +1,8 @@
 # Webserv requirements
 A list of requirements from the subject and the details from the references (HTTP specification, etc.)
 
+**NOTA BENE**: this is from subject v.23.0
+
 ## Template
 ##
 ### Requirement
