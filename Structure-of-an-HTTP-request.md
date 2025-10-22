@@ -40,6 +40,8 @@ The class `Request` has:
 - a body (only for POST) (must <= MAX_BODY_SIZE, see Config file)
 - a validity status
 
+## [Max header/request line size](https://stackoverflow.com/questions/69537409/what-is-maximum-length-of-each-line-in-each-http-request-and-headers-that-can-co)
+
 note: no explicit information about CGI, which is handled afterwards at the application level (the Request is a protocol-level data structure)
 
 ## Implementation
