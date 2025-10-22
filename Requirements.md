@@ -10,6 +10,8 @@ A list of requirements from the subject and the details from the references (HTT
 - Chunking<br>
 => What should we handle exactly ?
 - What are redirections and how to handle them ?
+- Signals<br>
+=> what should we handle exactly ?
 
 ### Cleared
 - HTTP/1.1 or HTTP/1.0 ? Should we handle or reject (or ?) HTTP/0.9 and HTTP/2+ requests ?

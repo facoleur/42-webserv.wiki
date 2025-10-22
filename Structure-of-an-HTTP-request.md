@@ -4,7 +4,7 @@
 - CRLF: see "Components" => only CRLF or alternatives too ? => tfrily: see RFC 9111 () and 9110 (HTTP semantics)
 - Source of truth for body in GET: Content-Length ?
 
-## HTTP request structure
+## HTTP request structure (Mozilla)
 Following [A typical HTTP session - Mozilla](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Session) and [HTTP headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers) and [HTTP/1.1](https://www.w3.org/Protocols/rfc2616/rfc2616-sec9.html#sec9.7)
 
 ### Components
@@ -103,7 +103,7 @@ Because each handler needs to send an HTTP response back to the client.
 - `Content-length` for POST requests. cf. HTTP/1.0:
 > A valid Content-Length is required on all HTTP/1.0 POST requests. An HTTP/1.0 server should respond with a 400 (bad request) message if it cannot determine the length of the request message's content.<br>
 - `Content-Type` for POST requests. cf. HTTP/1.0:
-> The POST HTTP method sends data to the server. The type of the body of the request is indicated by the  header.
+> The POST HTTP method sends data to the server. The type of the body of the request is indicated by the header.
 - `Host`. cf. Claude:
 > Even though HTTP/1.0 doesn't strictly require it, browsers send it and you'll need it for routing
 
@@ -112,3 +112,68 @@ Because each handler needs to send an HTTP response back to the client.
 - duplicate headers: possible, but only for if the entire field-value for that header field is defined as a comma-separated list. See
 [HTTP RFC2616](https://www.w3.org/Protocols/rfc2616/rfc2616-sec4.html#sec4.2):
 	> Multiple message-header fields with the same field-name MAY be present in a message if and only if the entire field-value for that header field is defined as a comma-separated list [i.e., #(values)]. It MUST be possible to combine the multiple header fields into one "field-name: field-value" pair, without changing the semantics of the message, by appending each subsequent field-value to the first, each separated by a comma. The order in which header fields with the same field-name are received is therefore significant to the interpretation of the combined field value, and thus a proxy MUST NOT change the order of these field values when a message is forwarded
+
+## HTTP request structure (HTTP/1.1 - RFC 9112)
+# Parsing in the [HTTP/1.1 specification (RFC 9112)](https://www.rfc-editor.org/rfc/rfc9112.html)
+
+## 2. Message
+> HTTP/1.1 clients and servers communicate by sending messages. See Section 3 of [HTTP] for the general terminology and core concepts of HTTP.
+
+### 2.1. Message Format
+> An HTTP/1.1 message consists of a start-line followed by a CRLF and a sequence of octets in a format similar to the Internet Message Format [RFC5322]: zero or more header field lines (collectively referred to as the "headers" or the "header section"), an empty line indicating the end of the header section, and an optional message body.
+
+```
+  HTTP-message   = start-line CRLF
+                   *( field-line CRLF )
+                   CRLF
+                   [ message-body ]
+```
+
+> A message can be either a request from client to server or a response from server to client. Syntactically, the two types of messages differ only in the start-line, which is either a request-line (for requests) or a status-line (for responses), and in the algorithm for determining the length of the message body (Section 6).
+
+```
+  start-line     = request-line / status-line
+```
+
+### 2.2. Message Parsing
+#### General parsing procedure
+> The normal procedure for parsing an HTTP message is to read the start-line into a structure, read each header field line into a hash table by field name until the empty line, and then use the parsed data to determine if a message body is expected. If a message body has been indicated, then it is read as a stream until an amount of octets equal to the message body length is read or the connection is closed.
+##### Implementation
+**=>Read the request-line into our class Request (we have the fields for it)**
+
+**=>Read each header field line into a `map<pair<string, string>>`.** N.b.: lowercase everything before storing it in the map, and if we have duplicate headers, add their content by order of appearance, separated by a `,` (see other file)
+
+**=>check if the `content-length` header is present**
+
+
+> A recipient MUST parse an HTTP message as a sequence of octets in an encoding that is a superset of US-ASCII [USASCII]. Parsing an HTTP message as a stream of Unicode characters, without regard for the specific encoding, creates security vulnerabilities due to the varying ways that string processing libraries handle invalid multibyte character sequences that contain the octet LF (%x0A). String-based parsers can only be safely used within protocol elements after the element has been extracted from the message, such as within a header field line value after message parsing has delineated the individual field lines.
+
+> Although the line terminator for the start-line and fields is the sequence CRLF, a recipient MAY recognize a single LF as a line terminator and ignore any preceding CR.
+
+> A sender MUST NOT generate a bare CR (a CR character not immediately followed by LF) within any protocol elements other than the content. A recipient of such a bare CR MUST consider that element to be invalid or replace each bare CR with SP before processing the element or forwarding the message.
+
+> Older HTTP/1.0 user agent implementations might send an extra CRLF after a POST request as a workaround for some early server applications that failed to read message body content that was not terminated by a line-ending. An HTTP/1.1 user agent MUST NOT preface or follow a request with an extra CRLF. If terminating the request message body with a line-ending is desired, then the user agent MUST count the terminating CRLF octets as part of the message body length.
+
+#### Whitespace between start-line and first header field
+> A sender MUST NOT send whitespace between the start-line and the first header field.
+> A recipient that receives whitespace between the start-line and the first header field MUST either:
+- reject the message as invalid or
+- consume each whitespace-preceded line without further processing of it (i.e., ignore the entire line, along with any subsequent lines preceded by whitespace, until a properly formed header field is received or the header section is terminated).<br>
+(Reason: security)
+##### Implementation
+IF there is whitespace between the start-line/request-line and the first header field:<br>
+**=> reject the request as invalid**
+
+#### An HTTP Request doesn't match the grammar
+> When a server listening only for HTTP request messages, or processing what appears from the start-line to be an HTTP request message, receives a sequence of octets that does not match the HTTP-message grammar aside from the robustness exceptions listed above, the server SHOULD respond with a 400 (Bad Request) response and close the connection.<br>
+Robustness:
+> In the interest of robustness, a server that is expecting to receive and parse a request-line SHOULD ignore at least one empty line (CRLF) received prior to the request-line.
+
+##### Implementation
+IF a request has bad HTTP grammar:<br>
+**=> respond with 400 (Bad Request)**<br>
+**=> close the connection**
+
+
+> Various ad hoc limitations on request-line length are found in practice. It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.
+# [Header max size - StackOverflow]()
