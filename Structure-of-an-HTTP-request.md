@@ -13,7 +13,8 @@ Text directives separated by CR LF (carriage return – ASCII 13 + line feed –
 HTTP/1.0:
 > Media subtypes of the "text" type use CRLF as the text line break when in canonical form. However, HTTP allows the transport of text media with plain CR or LF alone representing a line break when used consistently within the Entity-Body. HTTP applications must accept CRLF, bare CR, and bare LF as being representative of a line break in text media received via HTTP.
 
-**=> to clarify !**
+#### Implementation
+**=> only handle CRLF**
 
 ### Block 1: First line
 - Request method (GET, POST, DELETE or UNKNOWN in our case)
@@ -39,8 +40,6 @@ The class `Request` has:
 - a set of headers, which can have duplicates (n.b.: careful with case-insensitivity)
 - a body (only for POST) (must <= MAX_BODY_SIZE, see Config file)
 - a validity status
-
-## [Max header/request line size](https://stackoverflow.com/questions/69537409/what-is-maximum-length-of-each-line-in-each-http-request-and-headers-that-can-co)
 
 note: no explicit information about CGI, which is handled afterwards at the application level (the Request is a protocol-level data structure)
 
@@ -137,6 +136,15 @@ Because each handler needs to send an HTTP response back to the client.
   start-line     = request-line / status-line
 ```
 
+#### Max header/request line size
+> Various ad hoc limitations on request-line length are found in practice. It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.
+
+- [StackOverflow](https://stackoverflow.com/questions/69537409/what-is-maximum-length-of-each-line-in-each-http-request-and-headers-that-can-co)
+
+#### Implementation
+**=> 8192 Bytes read + 8016 bytes limit on line size for request-line and headers (n.b.: 8000 bytes for URI + 16 Bytes for `DELETE  HTTP/1.1`)**
+
+
 ### 2.2. Message Parsing
 #### General parsing procedure
 > The normal procedure for parsing an HTTP message is to read the start-line into a structure, read each header field line into a hash table by field name until the empty line, and then use the parsed data to determine if a message body is expected. If a message body has been indicated, then it is read as a stream until an amount of octets equal to the message body length is read or the connection is closed.
@@ -175,7 +183,3 @@ Robustness:
 IF a request has bad HTTP grammar:<br>
 **=> respond with 400 (Bad Request)**<br>
 **=> close the connection**
-
-
-> Various ad hoc limitations on request-line length are found in practice. It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.
-# [Header max size - StackOverflow]()
