@@ -136,11 +136,6 @@ Because each handler needs to send an HTTP response back to the client.
   start-line     = request-line / status-line
 ```
 
-#### Max header/request line size
-> Various ad hoc limitations on request-line length are found in practice. It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.
-
-- [StackOverflow](https://stackoverflow.com/questions/69537409/what-is-maximum-length-of-each-line-in-each-http-request-and-headers-that-can-co)
-
 #### Implementation
 **=> 8192 Bytes read + 8016 bytes limit on line size for request-line and headers (n.b.: 8000 bytes for URI + 16 Bytes for `DELETE  HTTP/1.1`)**
 
@@ -183,3 +178,37 @@ Robustness:
 IF a request has bad HTTP grammar:<br>
 **=> respond with 400 (Bad Request)**<br>
 **=> close the connection**
+
+## 3. Request Line
+> A request-line begins with a method token, followed by a single space (SP), the request-target, and another single space (SP), and ends with the protocol version.
+
+```
+  request-line   = method SP request-target SP HTTP-version
+```
+
+### Implementation
+**=> split line in three. if more than three elements, 400 bad request**
+
+> HTTP does not place a predefined limit on the length of a request-line, as described in Section 2.3 of [HTTP]. A server that receives a method longer than any that it implements SHOULD respond with a 501 (Not Implemented) status code. A server that receives a request-target longer than any URI it wishes to parse MUST respond with a 414 (URI Too Long) status code (see Section 15.5.15 of [HTTP]). Various ad hoc limitations on request-line length are found in practice. It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.
+
+### Implementation
+**=> if method doesn't match GET, POST or DELETE => 501 NOT_IMPLEMENTED**
+
+#### Max header/request line size
+> Various ad hoc limitations on request-line length are found in practice. It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.
+
+- [StackOverflow](https://stackoverflow.com/questions/69537409/what-is-maximum-length-of-each-line-in-each-http-request-and-headers-that-can-co)
+
+### 3.1. Method
+> The method token indicates the request method to be performed on the target resource. The request method is case-sensitive.
+
+```
+  method         = token
+```
+
+### Implementation
+**=> parse method in a case-sensitive way**
+
+
+
+# 

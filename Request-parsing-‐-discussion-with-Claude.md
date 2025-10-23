@@ -812,3 +812,54 @@ parseBody();           // automatically uses _socketFd
 **Encapsulation of socketFd**: Storing it as `_socketFd` vs passing it as a parameter. Both work. Passing as parameter is simpler for learning - fewer member variables, clearer that the parser doesn't own the socket's lifetime. "Encapsulation" here means "hide implementation detail inside the object" (the socket becomes internal state rather than external dependency).
 
 **Rule of thumb**: Only store something as a member if multiple methods need it AND its lifetime is tied to your object. If you just need it briefly during one function call, pass it as a parameter.
+
+
+## Request handling if bad request
+### Question
+> If I have a series of requests in my char *buf which I feed to the parser, and the first 5 requests contained in it are valid but the 6th is invalid, should I still handle the first 5?
+
+### Answer
+The Core Question
+You're asking about error recovery: if parsing fails on request 6, do you process requests 1-5 that already succeeded?
+
+The HTTP/1.1 Answer
+Yes, absolutely. Here's why:
+
+The Independence Principle
+Each Request in the pipeline is independent. A syntax error in request 6 doesn't retroactively invalidate the 5 valid requests that came before it.
+
+Think of it like mail delivery: if letter 6 in the mailbag is unreadable, you still deliver letters 1-5. You don't burn the whole bag.
+
+The Flow
+When You Stop Processing
+You don't stop at request 6. You continue:
+
+Process requests 1-5 from the queue (respond successfully)
+Process request 6 from the queue (send 400 Bad Request)
+Decision point: can parsing continue?
+The Fatal vs Recoverable Distinction
+Recoverable error (bad syntax in one Request):
+
+Parser marks Request invalid, continues parsing next Request
+Connection stays alive
+Fatal error (corrupted stream, cannot find boundaries):
+
+Parser state = REQ_PARSE_ERROR
+Close connection, cannot continue
+Your Specific Case
+If request 6 has a malformed request line but you can still find the CRLF boundaries, you:
+
+Mark request 6 as INVALID_REQUEST with BAD_REQUEST
+Push it to the queue
+Keep parsing request 7, 8, 9...
+Handler sends 400 for request 6, processes the rest normally
+If request 6 is so corrupted you cannot find where it ends (no CRLF, stream corruption), then:
+
+Set _parserState = REQ_PARSE_ERROR
+Handler processes requests 1-5 from queue
+Close connection (cannot continue parsing)
+The Persistent Connection Contract
+HTTP/1.1 assumes persistent connections. Closing after one bad Request punishes the client unnecessarily. You process everything you successfully parsed, send the appropriate error for the bad one, and only close if parsing itself breaks.
+
+Summary
+Process the first 5 valid requests normally—they're independent units that succeeded. Push the invalid 6th Request to the queue marked INVALID_REQUEST with status BAD_REQUEST, and let the handler send a 400 response for it. Only set REQ_PARSE_ERROR and close the connection if parsing cannot continue (stream corruption, cannot find Request boundaries). The distinction is: bad Request (recoverable, send error, keep connection) vs broken parser (fatal, close connection). Each Request in the pipeline is independent; one bad apple doesn't spoil the batch that came before it.

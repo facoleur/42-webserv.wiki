@@ -1,7 +1,7 @@
 # Status codes
 
 ```cpp
-enum ErrorCodes
+enum StatusCode
 {
 	BAD_REQUEST = 400,
 	FORBIDDEN = 403,
