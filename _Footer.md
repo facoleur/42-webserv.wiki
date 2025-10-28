@@ -12,3 +12,6 @@
 - [Request parsing: discussion with Claude](Request-parsing-‐-discussion-with-Claude)
 - [Parsing approach example](Parsing-approach-example)
 - [Headers](Headers)
+
+## Response
+- [Response-101](response-101) 
