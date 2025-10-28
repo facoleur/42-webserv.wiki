@@ -14,4 +14,4 @@
 
 ## Response
 - [Response-101](response-101)
-- [Response: Claude](Response)
+- [Response and server logic](Response-and-server-logic)
