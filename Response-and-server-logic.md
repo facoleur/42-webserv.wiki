@@ -1,4 +1,4 @@
-# Response handling
+# Response handling in the server
 
 ## Question to Claude
 > How do I handle writing a response to the client ? I need to check revents for POLLOUT, or something ? Help me understand everything at stake here
