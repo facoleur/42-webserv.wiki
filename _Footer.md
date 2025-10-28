@@ -4,7 +4,6 @@
 ## Server logic
 - [Sockets](Sockets)
 - [Status codes](Status-codes)
-- [Response](Response)
 - [Message](Message)
 
 ## Request
@@ -14,4 +13,5 @@
 - [Headers](Headers)
 
 ## Response
-- [Response-101](response-101) 
+- [Response-101](response-101)
+- [Response: Claude](Response)
