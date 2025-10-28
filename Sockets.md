@@ -140,6 +140,18 @@ initiate a connection on a socket
 > EINPROGRESS
 > The socket is nonblocking and the connection cannot be completed immediately. (UNIX domain sockets failed with EAGAIN instead.) It is possible to select(2) or poll(2) for completion by selecting the socket for writing. After select(2) indicates writability, use getsockopt(2) to read the SO_ERROR option at level SOL_SOCKET to determine whether connect() completed successfully (SO_ERROR is zero) or unsuccessfully (SO_ERROR is one of the usual error codes listed here, explaining the reason for the failure).
 
+#### `fcntl()`
+Control socket descriptors
+
+`int fcntl(int s, int cmd, long arg);`
+> This function is typically used to do file locking and other file-oriented stuff, but it also has a couple socket-related functions that you might see or use from time to time.
+
+> Parameter `s` is the socket descriptor you wish to operate on, `cmd` should be set to `F_SETFL`, and `arg` can be one of the following commands:
+- `O_NONBLOCK`	Set the socket to be non-blocking. See the section on blocking for more details.
+- `O_ASYNC`	Set the socket to do asynchronous I/O. When data is ready to be recv()’d on the socket, the signal SIGIO will be raised. This is rare to see, and beyond the scope of the guide. And I think it’s only available on certain systems.
+> Return Value: 
+> Returns zero on success, or -1 on error (and errno will be set accordingly).
+
 
 ### Claude on bind vs connect
 #### Question

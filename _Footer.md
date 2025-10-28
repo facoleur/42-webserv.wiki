@@ -4,8 +4,11 @@
 ## Server logic
 - [Sockets](Sockets)
 - [Status codes](Status-codes)
+- [Response](Response)
+- [Message](Message)
 
 ## Request
 - [Structure of an HTTP request](Structure-of-an-HTTP-request)
 - [Request parsing: discussion with Claude](Request-parsing-‐-discussion-with-Claude)
 - [Parsing approach example](Parsing-approach-example)
+- [Headers](Headers)
