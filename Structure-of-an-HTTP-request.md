@@ -208,7 +208,3 @@ IF a request has bad HTTP grammar:<br>
 
 ### Implementation
 **=> parse method in a case-sensitive way**
-
-
-
-# 
