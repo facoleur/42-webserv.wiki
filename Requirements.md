@@ -5,6 +5,14 @@ A list of requirements from the subject and the details from the references (HTT
 
 ## Questions to clear
 ### Still to clear
+- Host header management necessary ?
+- Should we manage [absolute form URI](https://www.rfc-editor.org/rfc/rfc9112.html#section-3.2.2):<br>
+e.g. `GET http://www.example.org/pub/WWW/TheProject.html HTTP/1.1` ?
+or only `` ?<br>
+	=> Claude:
+> Most browser testing works fine (origin-form only)
+> Tester might send absolute-form → your server returns 400
+> Evaluator asks: "Why reject this?" You say: "Subject allows subset, absolute-form is proxy-specific"
 - "Your HTTP response status codes must be accurate"<br>
 => implement 401 Unauthorized ? ("*The request requires user authentication.*")
 - Chunking<br>

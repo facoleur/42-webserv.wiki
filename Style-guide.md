@@ -4,6 +4,15 @@
 - src/
 - inc/
 
+## Variable names
+`lowerCamelCase`
+
+## Function names
+`lowerCamelCase`
+
+## Class names
+`PascalCase` (a.k.a. UpperCamelCase)
+
 ## Clang-format
 ```clang-format
 IndentWidth: 4
