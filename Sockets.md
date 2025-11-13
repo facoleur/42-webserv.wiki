@@ -125,6 +125,24 @@ as zero, in which case the only events that can be returned in revents are POLLH
 > - POLLHUP Hang up (only returned in revents; ignored in events).  Note that when reading from a channel such as a pipe or a stream socket, this event merely indicates that  the  peer closed its end of the channel.  Subsequent reads from the channel will return 0 (end of file) only after all outstanding data in the channel has been consumed.
 > - POLLNVAL Invalid request: fd not open (only returned in revents; ignored in events).
 
+From the `man`:
+> If timeout is greater than zero, it specifies a maximum interval (in milliseconds) to wait for any file
+> descriptor to become ready.  If timeout is zero, then poll() will return without blocking. If the value of
+> timeout is -1, the poll blocks indefinitely.
+
+> RETURN VALUES
+> poll() returns the number of descriptors that are ready for I/O, or -1 if an error occurred.  If the time limit
+> expires, poll() returns 0.  If poll() returns with an error, including one due to an interrupted call, the fds
+> array will be unmodified and the global variable errno will be set to indicate the error.
+
+> ERRORS
+> poll() will fail if:
+> [EAGAIN]      Allocation of internal data structures fails.  A subsequent request may succeed.
+> [EFAULT]      Fds points outside the process's allocated address space.
+> [EINTR]       A signal is delivered before the time limit expires and before any of the selected events occurs.
+> [EINVAL]      The nfds argument is greater than OPEN_MAX or the timeout argument is less than -1.
+
+
 #### `recv()`
 receive a message from a socket
 `ssize_t recv(int sockfd, void *buf, size_t len, int flags);`

@@ -5,6 +5,7 @@
 - [Sockets](Sockets)
 - [Status codes](Status-codes)
 - [Message](Message)
+- [Poll() server example - Beej](beej-pollserver.c)
 
 ## Request
 - [Structure of an HTTP request](Structure-of-an-HTTP-request)
