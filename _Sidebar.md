@@ -8,6 +8,7 @@
 ## Meta
 - [Git help](Git-help)
 - [Style guide](Style-guide)
+- [Clean include strategy](Include-strategy)
 
 ## Tests
 - [Tests](Tests)
