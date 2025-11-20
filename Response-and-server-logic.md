@@ -223,3 +223,10 @@ Most servers spend 99% of time in POLLIN (waiting for requests). POLLOUT only ma
 - Client has slow connection (buffer fills faster than network drains it)
 
 For your HTTP/1.0 `nc` test, one `write()` + `close()` will work because the buffer is empty and the response is tiny. But understanding POLLOUT prepares you for real-world scenarios where a single `write()` isn't enough.
+
+***********************
+***********************
+
+## Body in response ([RFC 7230 - (HTTP/1.1) Message Syntax and Routing](https://www.rfc-editor.org/rfc/rfc7230#section-3.3))
+> The presence of a message body in a response depends on both the request method to which it is responding and the response status code (Section 3.1.2).  Responses to the HEAD request method (Section 4.3.2 of [RFC7231]) never include a message body because the associated response header fields (e.g., Transfer-Encoding, Content-Length, etc.), if present, indicate only what their values would have been if the request method had been GET (Section 4.3.1 of [RFC7231]). 2xx (Successful) responses to a CONNECT request method (Section 4.3.6 of [RFC7231]) switch to tunnel mode instead of having a message body.
+> **All 1xx (Informational), 204 (No Content), and 304 (Not Modified) responses do not include a message body.  All other responses do include a message body, although the body might be of zero length.**
