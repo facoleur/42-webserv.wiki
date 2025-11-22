@@ -199,69 +199,6 @@ IF a request has bad HTTP grammar:<br>
 
 - [StackOverflow](https://stackoverflow.com/questions/69537409/what-is-maximum-length-of-each-line-in-each-http-request-and-headers-that-can-co)
 
-# RFC 7230 – (HTTP/1.1): Message Syntax and Routing
-## [3.  Message Format](https://www.rfc-editor.org/rfc/rfc7230#section-3)
-## [3.2.  Header Fields](https://www.rfc-editor.org/rfc/rfc7230#section-3.2)
-## [3.3.  Message Body](https://www.rfc-editor.org/rfc/rfc7230#section-3.3)
-## [3.3.1.  Transfer-Encoding](https://www.rfc-editor.org/rfc/rfc7230#section-3.3.1)
-> A recipient MUST be able to parse the chunked transfer coding ([Section 4.1](https://www.rfc-editor.org/rfc/rfc7230#section-4.1)) because it plays a crucial role in framing messages when the payload body size is not known in advance.
-> A server that receives a request message with a transfer coding it does not understand SHOULD respond with 501 (Not Implemented).
-### Implementation
-**=>parse transfer-encoding: chunked**<br>
-**=>Other encodings: respond with 501 not implemented**
-
-## [3.3.2. Content-length header](https://www.rfc-editor.org/rfc/rfc7230#section-3.3.2)
-> A user agent SHOULD send a Content-Length in a request message when no Transfer-Encoding is sent and the request method defines a meaning for an enclosed payload body.  For example, a Content-Length header field is normally sent in a POST request even when the value is 0 (indicating an empty payload body).  A user agent SHOULD NOT send a Content-Length header field when the request message does not contain a payload body and the method semantics do not anticipate such a body.
-
-### Implementation
-**=>handle POST requests with content-length value == 0**
-
-> If a message is received that has multiple Content-Length header fields with field-values consisting of the same decimal value, or a single Content-Length header field with a field value containing a list of identical decimal values (e.g., "Content-Length: 42, 42"), indicating that duplicate Content-Length header fields have been generated or combined by an upstream message processor, then the recipient MUST either reject the message as invalid or replace the duplicated field-values with a single valid Content-Length field containing that decimal value prior to determining the message body length or forwarding the message.
-
-### Implementation
-**=>if content-length has ',' => bad request**
-
-## [3.3.3.  Message Body Length - RFC 7230](https://www.rfc-editor.org/rfc/rfc7230#section-3.3.3)
-> The length of a message body is determined by one of the following (in order of precedence):
-
-> 1.  Any response to a HEAD request and any response with a 1xx (Informational), 204 (No Content), or 304 (Not Modified) status code is always terminated by the first empty line after the header fields, regardless of the header fields present in the message, and thus cannot contain a message body.
-
-### Implementation
-**=>if response has 204 (No Content) status code => no body**
-
-> 3. If a Transfer-Encoding header field is present in a request and the chunked transfer coding is not the final encoding, the message body length cannot be determined reliably; the server MUST respond with the 400 (Bad Request) status code and then close the connection.
-
-### Implementation
-**=> implement it**
-
-> (3. continued) If a message is received with both a Transfer-Encoding and a Content-Length header field, the Transfer-Encoding overrides the Content-Length.  Such a message might indicate an attempt to perform request smuggling (Section 9.5) or response splitting (Section 9.4) and ought to be handled as an error.  A sender MUST remove the received Content-Length field prior to forwarding such a message downstream.
-
-### Implementation
-**=> don't implement this, but send bad request if the two headers are present**
-
-> 4.  If a message is received without Transfer-Encoding and with either multiple Content-Length header fields having differing field-values or a single Content-Length header field having an invalid value, then the message framing is invalid and the recipient MUST treat it as an unrecoverable error.  If this is a request message, the server MUST respond with a 400 (Bad Request) status code and then close the connection.  If this is a response message received by a proxy, the proxy MUST close the connection to the server, discard the received response, and send a 502 (Bad Gateway) response to the client.  If this is a response message received by a user agent, the user agent MUST close the connection to the server and discard the received response.
-
-### Implementation
-**=> if request with content-length containing invalid value => 400 Bad Request and close the connection**
-
-> 5.  If a valid Content-Length header field is present without Transfer-Encoding, its decimal value defines the expected message body length in octets.  If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection.
-
-### Implementation
-**=> not sure whether we need to implement this**
-
-> A server MAY reject a request that contains a message body but not a Content-Length by responding with 411 (Length Required).
-
-### Implementation
-**=> undecided whether and how to implement this**
-
-> 3.4.  Handling Incomplete Messages<br>
-> A server that receives an incomplete request message, usually due to a canceled request or a triggered timeout exception, MAY send an error response prior to closing the connection
-
-> A message body that uses the chunked transfer coding is incomplete if the zero-sized chunk that terminates the encoding has not been received.  A message that uses a valid Content-Length is incomplete if the size of the message body received (in octets) is less than the value given by Content-Length.  A response that has neither chunked transfer coding nor Content-Length is terminated by closure of the connection and, thus, is considered complete regardless of the number of message body octets received, provided that the header section was received intact.
-
-### Implementation
-**=> not sure whether we need to implement this**
-
 ### 3.1. Method
 > The method token indicates the request method to be performed on the target resource. The request method is case-sensitive.
 
@@ -271,3 +208,98 @@ IF a request has bad HTTP grammar:<br>
 
 ### Implementation
 **=> parse method in a case-sensitive way**
+
+
+# RFC 7230 – (HTTP/1.1): Message Syntax and Routing
+## [3.  Message Format](https://www.rfc-editor.org/rfc/rfc7230#section-3)
+### [3.2.  Header Fields](https://www.rfc-editor.org/rfc/rfc7230#section-3.2)
+### [3.3.  Message Body](https://www.rfc-editor.org/rfc/rfc7230#section-3.3)
+#### [3.3.1.  Transfer-Encoding](https://www.rfc-editor.org/rfc/rfc7230#section-3.3.1)
+> A recipient MUST be able to parse the chunked transfer coding ([Section 4.1](https://www.rfc-editor.org/rfc/rfc7230#section-4.1)) because it plays a crucial role in framing messages when the payload body size is not known in advance.
+> A server that receives a request message with a transfer coding it does not understand SHOULD respond with 501 (Not Implemented).
+##### Implementation
+**=>parse transfer-encoding: chunked**<br>
+**=>Other encodings: respond with 501 not implemented**
+
+#### [3.3.2. Content-length header](https://www.rfc-editor.org/rfc/rfc7230#section-3.3.2)
+> A user agent SHOULD send a Content-Length in a request message when no Transfer-Encoding is sent and the request method defines a meaning for an enclosed payload body.  For example, a Content-Length header field is normally sent in a POST request even when the value is 0 (indicating an empty payload body).  A user agent SHOULD NOT send a Content-Length header field when the request message does not contain a payload body and the method semantics do not anticipate such a body.
+
+##### Implementation
+**=>handle POST requests with content-length value == 0**
+
+> If a message is received that has multiple Content-Length header fields with field-values consisting of the same decimal value, or a single Content-Length header field with a field value containing a list of identical decimal values (e.g., "Content-Length: 42, 42"), indicating that duplicate Content-Length header fields have been generated or combined by an upstream message processor, then the recipient MUST either reject the message as invalid or replace the duplicated field-values with a single valid Content-Length field containing that decimal value prior to determining the message body length or forwarding the message.
+
+##### Implementation
+**=>if content-length has ',' => bad request**
+
+#### [3.3.3.  Message Body Length - RFC 7230](https://www.rfc-editor.org/rfc/rfc7230#section-3.3.3)
+> The length of a message body is determined by one of the following (in order of precedence):
+
+> 1.  Any response to a HEAD request and any response with a 1xx (Informational), 204 (No Content), or 304 (Not Modified) status code is always terminated by the first empty line after the header fields, regardless of the header fields present in the message, and thus cannot contain a message body.
+
+##### Implementation
+**=>if response has 204 (No Content) status code => no body**
+
+> 3. If a Transfer-Encoding header field is present in a request and the chunked transfer coding is not the final encoding, the message body length cannot be determined reliably; the server MUST respond with the 400 (Bad Request) status code and then close the connection.
+
+##### Implementation
+**=> implement it**
+
+> (3. continued) If a message is received with both a Transfer-Encoding and a Content-Length header field, the Transfer-Encoding overrides the Content-Length.  Such a message might indicate an attempt to perform request smuggling (Section 9.5) or response splitting (Section 9.4) and ought to be handled as an error.  A sender MUST remove the received Content-Length field prior to forwarding such a message downstream.
+
+##### Implementation
+**=> don't implement this, but send bad request if the two headers are present**
+
+> 4.  If a message is received without Transfer-Encoding and with either multiple Content-Length header fields having differing field-values or a single Content-Length header field having an invalid value, then the message framing is invalid and the recipient MUST treat it as an unrecoverable error.  If this is a request message, the server MUST respond with a 400 (Bad Request) status code and then close the connection.  If this is a response message received by a proxy, the proxy MUST close the connection to the server, discard the received response, and send a 502 (Bad Gateway) response to the client.  If this is a response message received by a user agent, the user agent MUST close the connection to the server and discard the received response.
+
+##### Implementation
+**=> if request with content-length containing invalid value => 400 Bad Request and close the connection**
+
+> 5.  If a valid Content-Length header field is present without Transfer-Encoding, its decimal value defines the expected message body length in octets.  If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection.
+
+##### Implementation
+**=> not sure whether we need to implement this**
+
+> A server MAY reject a request that contains a message body but not a Content-Length by responding with 411 (Length Required).
+
+##### Implementation
+**=> undecided whether and how to implement this**
+
+### > 3.4.  Handling Incomplete Messages<br>
+> A server that receives an incomplete request message, usually due to a canceled request or a triggered timeout exception, MAY send an error response prior to closing the connection
+
+> A message body that uses the chunked transfer coding is incomplete if the zero-sized chunk that terminates the encoding has not been received.  A message that uses a valid Content-Length is incomplete if the size of the message body received (in octets) is less than the value given by Content-Length.  A response that has neither chunked transfer coding nor Content-Length is terminated by closure of the connection and, thus, is considered complete regardless of the number of message body octets received, provided that the header section was received intact.
+
+#### Implementation
+**=> not sure whether we need to implement this**
+
+## [4.  Transfer Codings](https://www.rfc-editor.org/rfc/rfc7230#section-4)
+> All transfer-coding names are case-insensitive.
+### Implementation
+**=> lowercase header field if header name is "transfer-encoding"**
+
+### [4.1.  Chunked Transfer Coding](https://www.rfc-editor.org/rfc/rfc7230#section-4.1)
+> The chunked transfer coding wraps the payload body in order to transfer it as a series of chunks, each with its own size indicator, followed by an OPTIONAL trailer containing header fields.  Chunked enables content streams of unknown size to be transferred as a sequence of length-delimited buffers, which enables the sender to retain connection persistence and the recipient to know when it has received the entire message.
+
+#### Implementation
+**=> keep connection open until everything received or close after a certain number of bytes received?**
+
+```BNF
+chunked-body   = *chunk
+                      last-chunk
+                      trailer-part
+                      CRLF
+
+     chunk          = chunk-size [ chunk-ext ] CRLF
+                      chunk-data CRLF
+     chunk-size     = 1*HEXDIG
+     last-chunk     = 1*("0") [ chunk-ext ] CRLF
+
+     chunk-data     = 1*OCTET ; a sequence of chunk-size octets
+```
+
+> The chunk-size field is a string of hex digits indicating the size of the chunk-data in octets.  The chunked transfer coding is complete when a chunk with a chunk-size of zero is received, possibly followed by a trailer, and finally terminated by an empty line. 
+> A recipient MUST be able to parse and decode the chunked transfer coding
+
+#### Implementation
+**=> implement all these headers, right ? implement trailer-part ?**
