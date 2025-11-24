@@ -148,7 +148,7 @@ Because each handler needs to send an HTTP response back to the client.
 
 **=>Read each header field line into a `map<pair<string, string>>`.** N.b.: lowercase everything before storing it in the map, and if we have duplicate headers, add their content by order of appearance, separated by a `,` (see other file)
 
-**=>check if the `content-length` header is present**
+**=>check if the `content-length` or `transfer-encoding` header is present**
 
 
 > A recipient MUST parse an HTTP message as a sequence of octets in an encoding that is a superset of US-ASCII [USASCII]. Parsing an HTTP message as a stream of Unicode characters, without regard for the specific encoding, creates security vulnerabilities due to the varying ways that string processing libraries handle invalid multibyte character sequences that contain the octet LF (%x0A). String-based parsers can only be safely used within protocol elements after the element has been extracted from the message, such as within a header field line value after message parsing has delineated the individual field lines.
@@ -210,7 +210,19 @@ IF a request has bad HTTP grammar:<br>
 **=> parse method in a case-sensitive way**
 
 
-# RFC 7230 – (HTTP/1.1): Message Syntax and Routing
+# Body parsing
+### 2.2. Message Parsing
+#### General parsing procedure
+> The normal procedure for parsing an HTTP message is to read the start-line into a structure, read each header field line into a hash table by field name until the empty line, and then use the parsed data to determine if a message body is expected. If a message body has been indicated, then it is read as a stream until an amount of octets equal to the message body length is read or the connection is closed.
+##### Implementation
+**=>check if the `content-length` or `transfer-encoding` header is present (see below for details on handling)**<br>
+**=> read until:**
+  **- if chunked, until end marker is reached**
+  **- if content-length, until size_t bodyRead == bodySize**
+  **- if connection is closed before either of these conditions is reached => 400 Bad request**
+  **(n.b.: in Server loop, use REQ_PARSE_PARTIAL to continue reading)**
+
+## RFC 7230 – (HTTP/1.1): Message Syntax and Routing
 ## [3.  Message Format](https://www.rfc-editor.org/rfc/rfc7230#section-3)
 ### [3.2.  Header Fields](https://www.rfc-editor.org/rfc/rfc7230#section-3.2)
 ### [3.3.  Message Body](https://www.rfc-editor.org/rfc/rfc7230#section-3.3)
@@ -219,18 +231,33 @@ IF a request has bad HTTP grammar:<br>
 > A server that receives a request message with a transfer coding it does not understand SHOULD respond with 501 (Not Implemented).
 ##### Implementation
 **=>parse transfer-encoding: chunked**<br>
-**=>Other encodings: respond with 501 not implemented**
+**=>Other encodings: respond with 501 not implemented (DONE)**
 
 #### [3.3.2. Content-length header](https://www.rfc-editor.org/rfc/rfc7230#section-3.3.2)
+> When a message does not have a Transfer-Encoding header field, a Content-Length header field can provide the anticipated size, as a decimal number of octets, for a potential payload body.
 > A user agent SHOULD send a Content-Length in a request message when no Transfer-Encoding is sent and the request method defines a meaning for an enclosed payload body.  For example, a Content-Length header field is normally sent in a POST request even when the value is 0 (indicating an empty payload body).  A user agent SHOULD NOT send a Content-Length header field when the request message does not contain a payload body and the method semantics do not anticipate such a body.
-
-##### Implementation
-**=>handle POST requests with content-length value == 0**
 
 > If a message is received that has multiple Content-Length header fields with field-values consisting of the same decimal value, or a single Content-Length header field with a field value containing a list of identical decimal values (e.g., "Content-Length: 42, 42"), indicating that duplicate Content-Length header fields have been generated or combined by an upstream message processor, then the recipient MUST either reject the message as invalid or replace the duplicated field-values with a single valid Content-Length field containing that decimal value prior to determining the message body length or forwarding the message.
 
+[RFC 9112 Section 8](https://www.rfc-editor.org/rfc/rfc9112.html#name-handling-incomplete-message):<br>
+> A message that uses a valid Content-Length is incomplete if the size of the message body received (in octets) is less than the value given by Content-Length.
+
+
 ##### Implementation
-**=>if content-length has ',' => bad request**
+**=>content-length must have a decimal value (only digits, no . or ,). Convert to int**<br>
+```cpp
+sstream strm;
+input >> strm;
+if !isdigit(strm.last_char)
+  break;
+```
+**=>if method == GET or DELETE && hasHeader(content-length) => 400 Bad request**
+**=>handle POST requests with content-length:**<br>
+**=>if content-length has ',' => 400 Bad request**
+**- if content-length == 0=> handle the request**
+**- if content-length > MAX_BODY_SIZE=> 400 Bad request**
+**- if content-length > body && read returns 0=>400 Bad request and close connection**
+
 
 #### [3.3.3.  Message Body Length - RFC 7230](https://www.rfc-editor.org/rfc/rfc7230#section-3.3.3)
 > The length of a message body is determined by one of the following (in order of precedence):
@@ -243,17 +270,17 @@ IF a request has bad HTTP grammar:<br>
 > 3. If a Transfer-Encoding header field is present in a request and the chunked transfer coding is not the final encoding, the message body length cannot be determined reliably; the server MUST respond with the 400 (Bad Request) status code and then close the connection.
 
 ##### Implementation
-**=> implement it**
+**=>if transfer-encoding's value is not exactly "chunked", =>400 Bad request and close the connection (DONE)**<br>
 
 > (3. continued) If a message is received with both a Transfer-Encoding and a Content-Length header field, the Transfer-Encoding overrides the Content-Length.  Such a message might indicate an attempt to perform request smuggling (Section 9.5) or response splitting (Section 9.4) and ought to be handled as an error.  A sender MUST remove the received Content-Length field prior to forwarding such a message downstream.
 
 ##### Implementation
-**=> don't implement this, but send bad request if the two headers are present**
+**=>  if a request has both Transfer-Encoding and Content-Length headers => 400 bad request**
 
 > 4.  If a message is received without Transfer-Encoding and with either multiple Content-Length header fields having differing field-values or a single Content-Length header field having an invalid value, then the message framing is invalid and the recipient MUST treat it as an unrecoverable error.  If this is a request message, the server MUST respond with a 400 (Bad Request) status code and then close the connection.  If this is a response message received by a proxy, the proxy MUST close the connection to the server, discard the received response, and send a 502 (Bad Gateway) response to the client.  If this is a response message received by a user agent, the user agent MUST close the connection to the server and discard the received response.
 
 ##### Implementation
-**=> if request with content-length containing invalid value => 400 Bad Request and close the connection**
+**=> if request with content-length containing invalid value => 400 Bad Request and close the connection (see above)**
 
 > 5.  If a valid Content-Length header field is present without Transfer-Encoding, its decimal value defines the expected message body length in octets.  If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection.
 
@@ -300,6 +327,42 @@ chunked-body   = *chunk
 
 > The chunk-size field is a string of hex digits indicating the size of the chunk-data in octets.  The chunked transfer coding is complete when a chunk with a chunk-size of zero is received, possibly followed by a trailer, and finally terminated by an empty line. 
 > A recipient MUST be able to parse and decode the chunked transfer coding
+> A recipient MUST ignore unrecognized chunk extensions. A server ought to limit the total length of chunk extensions received in a request to an amount reasonable for the services provided, in the same way that it applies length limitations and timeouts for other parts of a message, and generate an appropriate 4xx (Client Error) response if that amount is exceeded.
+
+[RFC 9112 Section 8](https://www.rfc-editor.org/rfc/rfc9112.html#name-handling-incomplete-message):<br>
+> A message body that uses the chunked transfer coding is incomplete if the zero-sized chunk that terminates the encoding has not been received.
 
 #### Implementation
-**=> implement all these headers, right ? implement trailer-part ?**
+**=> don't implement trailer-part**<br>
+**=> ignore chunk extensions or reject them as 400 Bad request ?**<br>
+**=> get chunk line by finding CRLF: convert chunk size to int using hex to int (needed ?)**<br>
+**=> get chunk line by finding CRLF: **<br>
+**=> if chunk-length == 0, find another CRLF (so we have 0CRLFCRLF) and exit the loop. Otherwise, if ending CRLF not found => 400 Bad request**<br>
+
+
+**=> chunking handling pseudocode (from RFC 9112):**
+```
+  length := 0
+  read chunk-size, chunk-ext (if any), and CRLF
+  while (chunk-size > 0) {
+     read chunk-data and CRLF
+     append chunk-data to content
+     length := length + chunk-size
+     read chunk-size, chunk-ext (if any), and CRLF
+  }
+  read trailer field
+  while (trailer field is not empty) {
+     if (trailer fields are stored/forwarded separately) {
+         append trailer field to existing trailer fields
+     }
+     else if (trailer field is understood and defined as mergeable) {
+         merge trailer field with existing header fields
+     }
+     else {
+         discard trailer field
+     }
+     read trailer field
+  }
+  Content-Length := length
+  Remove "chunked" from Transfer-Encoding
+```
