@@ -216,6 +216,7 @@ IF a request has bad HTTP grammar:<br>
 > The normal procedure for parsing an HTTP message is to read the start-line into a structure, read each header field line into a hash table by field name until the empty line, and then use the parsed data to determine if a message body is expected. If a message body has been indicated, then it is read as a stream until an amount of octets equal to the message body length is read or the connection is closed.
 ##### Implementation
 **=>check if the `content-length` or `transfer-encoding` header is present (see below for details on handling)**<br>
+**=>check if content-length < MAX_BODY_SIZE (set it to 10Mb [like said here](https://stackoverflow.com/questions/2364840/what-is-the-size-limit-of-an-http-post-request))**
 **=> read until:**
   **- if chunked, until end marker is reached**
   **- if content-length, until size_t bodyRead == bodySize**
