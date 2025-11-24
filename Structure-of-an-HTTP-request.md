@@ -167,7 +167,20 @@ Because each handler needs to send an HTTP response back to the client.
 (Reason: security)
 ##### Implementation
 IF there is whitespace between the start-line/request-line and the first header field:<br>
-**=> reject the request as invalid**
+**=> reject the request as invalid (400 Bad request)**
+
+
+#### [3.2.4. Field Parsing (RFC 7230)](https://www.rfc-editor.org/rfc/rfc7230#section-3.2.4)
+> No whitespace is allowed between the header field-name and colon. In the past, differences in the handling of such whitespace have led to security vulnerabilities in request routing and response handling. A server MUST reject any received request message that contains whitespace between a header field-name and colon with a response code of 400 (Bad Request). A proxy MUST remove any such whitespace from a response message before forwarding the message downstream.
+##### Implementation
+IF there is whitespace before the colon in a header<br>
+**=> reject the request as invalid (400 Bad request)**
+
+#### [3.2.5. Field Limits (RFC 7230)](https://www.rfc-editor.org/rfc/rfc7230#section-3.2.5)
+> HTTP does not place a predefined limit on the length of each header field or on the length of the header section as a whole, as described in Section 2.5.  Various ad hoc limitations on individual header field length are found in practice, often depending on the specific field semantics.
+##### Implementation
+IF a header field is longer than 4000 characters (NGINX: 4-8K)<br>
+**=> reject the request as invalid (413 Content too large)**
 
 #### An HTTP Request doesn't match the grammar
 > When a server listening only for HTTP request messages, or processing what appears from the start-line to be an HTTP request message, receives a sequence of octets that does not match the HTTP-message grammar aside from the robustness exceptions listed above, the server SHOULD respond with a 400 (Bad Request) response and close the connection.<br>

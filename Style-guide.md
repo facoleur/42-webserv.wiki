@@ -31,3 +31,11 @@ IndentAccessModifiers: false
 - `// HeaderName.hpp` or `// FileName.cpp` at the top
 
 ## Pragma once instead of ifndef
+
+## Includes
+see [Include-strategy](Include-strategy.md)
+
+## Variables names in headers
+No variable names, only variable types:
+- don't do this: `std::string  function(std::string& path, std::string& target);`
+- do this instead: `std::string  function(std::string&, std::string&);`
