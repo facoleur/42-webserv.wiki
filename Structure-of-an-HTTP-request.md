@@ -258,19 +258,19 @@ IF a request has bad HTTP grammar:<br>
 
 
 ##### Implementation
-**=>content-length must have a decimal value (only digits, no . or ,). Convert to int**<br>
+**=>content-length must have a decimal value (only digits, no . or ,) (DONE)**<br>
 ```cpp
 sstream strm;
 input >> strm;
 if !isdigit(strm.last_char)
   break;
 ```
-**=>if method == GET or DELETE && hasHeader(content-length) => 400 Bad request**
+**=>if method == GET or DELETE && hasHeader(content-length) => 400 Bad request (DONE)**
 **=>handle POST requests with content-length:**<br>
-**=>if content-length has ',' => 400 Bad request**
-**- if content-length == 0=> handle the request**
-**- if content-length > MAX_BODY_SIZE=> 400 Bad request**
-**- if content-length > body && read returns 0=>400 Bad request and close connection**
+**=>if content-length has ',' => 400 Bad request (DONE)**
+**- if content-length == 0 => handle the request (DONE)**
+**- if content-length > MAX_BODY_SIZE=> 400 Bad request (DONE)**
+**- if content-length > body && read returns 0 =>400 Bad request and close connection**
 
 
 #### [3.3.3.  Message Body Length - RFC 7230](https://www.rfc-editor.org/rfc/rfc7230#section-3.3.3)
@@ -284,27 +284,30 @@ if !isdigit(strm.last_char)
 > 3. If a Transfer-Encoding header field is present in a request and the chunked transfer coding is not the final encoding, the message body length cannot be determined reliably; the server MUST respond with the 400 (Bad Request) status code and then close the connection.
 
 ##### Implementation
-**=>if transfer-encoding's value is not exactly "chunked", =>400 Bad request and close the connection (DONE)**<br>
+**=>if transfer-encoding's value is not exactly "chunked", =>400 Bad request and close the connection (DONE, see above)**<br>
 
 > (3. continued) If a message is received with both a Transfer-Encoding and a Content-Length header field, the Transfer-Encoding overrides the Content-Length.  Such a message might indicate an attempt to perform request smuggling (Section 9.5) or response splitting (Section 9.4) and ought to be handled as an error.  A sender MUST remove the received Content-Length field prior to forwarding such a message downstream.
 
 ##### Implementation
-**=>  if a request has both Transfer-Encoding and Content-Length headers => 400 bad request**
+**=>  if a request has both Transfer-Encoding and Content-Length headers => 400 bad request (DONE)**
 
 > 4.  If a message is received without Transfer-Encoding and with either multiple Content-Length header fields having differing field-values or a single Content-Length header field having an invalid value, then the message framing is invalid and the recipient MUST treat it as an unrecoverable error.  If this is a request message, the server MUST respond with a 400 (Bad Request) status code and then close the connection.  If this is a response message received by a proxy, the proxy MUST close the connection to the server, discard the received response, and send a 502 (Bad Gateway) response to the client.  If this is a response message received by a user agent, the user agent MUST close the connection to the server and discard the received response.
 
 ##### Implementation
-**=> if request with content-length containing invalid value => 400 Bad Request and close the connection (see above)**
+**=> if request with content-length containing invalid value => 400 Bad Request and close the connection (see above) (DONE)**
 
 > 5.  If a valid Content-Length header field is present without Transfer-Encoding, its decimal value defines the expected message body length in octets.  If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection.
 
 ##### Implementation
-**=> not sure whether we need to implement this**
+**=> implement this after checking if it needs any addition to the code or if handled already by REQ_PARSE_PARTIAL**
 
 > A server MAY reject a request that contains a message body but not a Content-Length by responding with 411 (Length Required).
 
 ##### Implementation
-**=> undecided whether and how to implement this**
+**=> undecided whether and how to implement this**<br>
+**=> we already handle printf 'GET / HTTP/1.1\r\nHost:example.com\r\nblablablabla: hello\r\n\r\nBodyBodyBodyBody' | nc localhost 8080`: it gives
+HTTP/1.1 200 OK<br>
+HTTP/1.1 400 Bad Request<br> => could not find \r\n\r\n for second request. read returns 0 => bad request, all good**
 
 ### > 3.4.  Handling Incomplete Messages<br>
 > A server that receives an incomplete request message, usually due to a canceled request or a triggered timeout exception, MAY send an error response prior to closing the connection
@@ -317,7 +320,7 @@ if !isdigit(strm.last_char)
 ## [4.  Transfer Codings](https://www.rfc-editor.org/rfc/rfc7230#section-4)
 > All transfer-coding names are case-insensitive.
 ### Implementation
-**=> lowercase header field if header name is "transfer-encoding"**
+**=> lowercase header field if header name is "transfer-encoding" (DONE)**
 
 ### [4.1.  Chunked Transfer Coding](https://www.rfc-editor.org/rfc/rfc7230#section-4.1)
 > The chunked transfer coding wraps the payload body in order to transfer it as a series of chunks, each with its own size indicator, followed by an OPTIONAL trailer containing header fields.  Chunked enables content streams of unknown size to be transferred as a sequence of length-delimited buffers, which enables the sender to retain connection persistence and the recipient to know when it has received the entire message.
